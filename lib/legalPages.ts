@@ -158,9 +158,37 @@ export const LEGAL: Record<"terms" | "privacy" | "refund" | "about" | "how", Leg
         ],
       },
       {
+        heading: "Why it exists",
+        body: [
+          "To equip even a junior advocate with the knowledge, methods and tools to study a case, prepare a draft and build an argument with the depth and preparation expected of an experienced senior advocate.",
+          "Years of practice cannot be acquired in a day. But a junior can walk into a specific case prepared from the first day — with a sound understanding of it, a structured draft, and a reasoned answer to what the other side will say.",
+        ],
+      },
+      {
         heading: "Who it is for",
         body: [
           "Law students, junior advocates and practising litigators — one continuous arc, from learning to read law to checking a citation before a hearing.",
+        ],
+      },
+      {
+        heading: "Nine things every case needs",
+        body: [
+          "The facts — what happened, what is admitted, what is disputed, and what is still missing.",
+          "The issues — what has to be decided, and who must prove each point.",
+          "The law — the Acts, sections and rules that apply, including where an old provision has been replaced by a new one.",
+          "The remedy — which court or forum, which proceeding, and whether limitation, jurisdiction and maintainability are in order.",
+          "The authorities — judgments you have checked, with the citation and the paragraph relied on, and how each applies to your facts.",
+          "The draft — material facts, grounds, prayer, and the affidavit and list of documents where they are required, ready for a senior to review.",
+          "Both sides — your strengths, the objections the other side will raise, the weak points in your own case, and an answer to each.",
+          "The hearing — a one-minute summary of the case, a five-minute oral argument, and the questions the bench is likely to ask.",
+          "The observation — the issue the case will turn on, the gaps in the evidence, and the next thing to do.",
+        ],
+      },
+      {
+        heading: "What we promise",
+        body: [
+          "Not only an answer. We help you understand it, check the authority behind it, prepare the draft, face the questions and present your case.",
+          "Legal understanding for every learner; senior-level preparation for every advocate.",
         ],
       },
       {
@@ -186,6 +214,14 @@ export const LEGAL: Record<"terms" | "privacy" | "refund" | "about" | "how", Leg
         ],
       },
       {
+        heading: "How a draft is built",
+        body: [
+          "Describe the case in English, Telugu or both — typed, or spoken through the mic where your browser supports it (choose Telugu as the language to dictate in Telugu). Before drafting, Shisho asks for anything essential that is missing: the parties, the court, the relief, and when the cause of action arose, so limitation can be checked first. Smaller gaps are left as placeholders in square brackets, such as [DATE REQUIRED], and listed for you to fill.",
+          "Under the message box you choose the number of paragraphs (9, 18 or 27, or let Shisho pick by document), the language of the draft (English, Telugu or both), and whether judgments go in a separate list, within the draft, or not at all.",
+          "Authorities are preferred in this order: the Supreme Court of India, then the High Court of the state your case is in, then other High Courts.",
+        ],
+      },
+      {
         heading: "What is saved",
         body: [
           "Your account email and plan, a count of reviews used this month, and, if you connect Google Drive, a token for the folder you chose. The text of your drafts and uploads is not saved in Shisho's own database.",
@@ -202,6 +238,7 @@ export const LEGAL: Record<"terms" | "privacy" | "refund" | "about" | "how", Leg
         heading: "What is not checked",
         body: [
           "A draft or a note written by the model is not verified automatically. It can be wrong or incomplete. Shisho is told never to invent a case or a section, and to leave a gap rather than guess, but you must still read the draft and check every authority before you file.",
+          "The equivalent citations on a judgment digest are taken from that judgment's Indian Kanoon record and sorted by reporter. They are not checked against each reporter, and the digest says so. \"Not located\" means the record gives none for that reporter, not that none exists.",
           "A \"Why this matters\" note appears under a review note only when its authority matches one of our document pages exactly. If it does not match, nothing is shown rather than a guess.",
         ],
       },

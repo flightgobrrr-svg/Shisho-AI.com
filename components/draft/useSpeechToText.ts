@@ -34,7 +34,9 @@ export function useSpeechToText() {
   const onFinalRef = useRef<((text: string) => void) | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
 
-  const start = useCallback((onFinal: (text: string) => void) => {
+  /** `lang` is a BCP 47 tag — "en-IN" by default, "te-IN" for Telugu. The
+   *  browser recognises one language per session. */
+  const start = useCallback((onFinal: (text: string) => void, lang = "en-IN") => {
     const SpeechRecognitionCtor =
       window.SpeechRecognition ?? window.webkitSpeechRecognition;
     if (!SpeechRecognitionCtor) return;
@@ -46,7 +48,7 @@ export function useSpeechToText() {
     const recognition = new SpeechRecognitionCtor();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = "en-IN";
+    recognition.lang = lang;
 
     recognition.onresult = (event) => {
       let interim = "";

@@ -72,9 +72,12 @@ export function DigestView({
   backHref: string;
   backLabel: string;
 }) {
-  const citations = Object.entries(digest.citations).filter(
-    (entry): entry is [keyof CaseCitations, string] => Boolean(entry[1]),
-  );
+  /* Every named reporter is listed, found or not, so a blank is read as
+     "not located" rather than missed. "Other" shows only when filled. */
+  const citations = (Object.keys(CITATION_LABELS) as Array<keyof CaseCitations>)
+    .filter((key) => key !== "other" || digest.citations[key])
+    .map((key) => [key, digest.citations[key]] as const);
+  const anyCitation = citations.some(([, value]) => Boolean(value));
 
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-16 md:py-24">
@@ -122,17 +125,36 @@ export function DigestView({
         </div>
       </dl>
 
-      {citations.length > 0 && (
+      {digest.resultAtEachCourt ? (
+        <div className="mt-8 border-b border-ink/10 pb-8">
+          <p className="label-mono text-ink-faint">Result at Each Court</p>
+          <p className="mt-3 max-w-[68ch] text-[15px] leading-relaxed text-ink">
+            {digest.resultAtEachCourt}
+          </p>
+        </div>
+      ) : null}
+
+      {digest.mode === "live" && (
         <div className="mt-8 border-b border-ink/10 pb-8">
           <p className="label-mono text-ink-faint">Equivalent Citations</p>
-          <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+          <dl className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
             {citations.map(([key, value]) => (
               <div key={key} className="flex items-baseline gap-2">
-                <dt className="label-mono text-ink-faint">{CITATION_LABELS[key]}</dt>
-                <dd className="text-[14.5px] text-ink">{value}</dd>
+                <dt className="label-mono w-24 shrink-0 text-ink-faint">{CITATION_LABELS[key]}</dt>
+                {value ? (
+                  <dd className="text-[14.5px] text-ink">{value}</dd>
+                ) : (
+                  <dd className="text-[14.5px] text-ink-faint">Not located</dd>
+                )}
               </div>
             ))}
           </dl>
+          <p className="mt-4 max-w-[68ch] text-[13px] leading-relaxed text-ink-faint">
+            {anyCitation
+              ? "Taken from the equivalent-citations line of the judgment's Indian Kanoon record and sorted by reporter. They are not independently verified against each reporter — check the volume and page before you cite one."
+              : "The judgment's Indian Kanoon record gives no equivalent citations."}{" "}
+            &ldquo;Not located&rdquo; means that record gives none for the reporter, not that none exists.
+          </p>
         </div>
       )}
 

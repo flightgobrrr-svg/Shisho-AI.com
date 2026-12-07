@@ -58,6 +58,10 @@ export type CaseDigest = {
   dateOfJudgment: string;
   natureOfProceedings: string;
   result: string;
+  /** How each court that heard the matter decided it (trial court → appeal
+   *  → this court), as far as the judgment itself records. Optional:
+   *  digests cached before this field existed don't have it. */
+  resultAtEachCourt?: string;
   citations: CaseCitations;
   headnote: string;
   synopsis: string;
@@ -102,6 +106,7 @@ FIELDS:
 - dateOfJudgment: the date the judgment was delivered, as stated in the judgment (a readable date, e.g. "24 April, 1973").
 - natureOfProceedings: what kind of proceeding this is (e.g. "Writ Petition under Article 32", "Civil Appeal", "Criminal Appeal", "Special Leave Petition").
 - result: one short sentence — was the petition/appeal/suit allowed, dismissed, partly allowed, modified, or remanded, and who succeeded.
+- resultAtEachCourt: the outcome at each court that heard the matter, in order (e.g. trial court, first appeal, High Court, this court), one short sentence each, as recorded in the given text. Name only the courts the text itself mentions. If the text records no earlier stages, say that this court's decision is the only one recorded in the judgment.
 - headnote: facts giving rise to the dispute, the nature of the controversy, the principle settled, and the legal significance of the decision — one cohesive paragraph.
 - synopsis: background facts, procedural history, the issues before the court, the findings, and the final outcome.
 - importantObservations: the most important judicial observations of use for future litigation and judicial reference.
@@ -142,6 +147,7 @@ const DIGEST_FIELDS = [
   "dateOfJudgment",
   "natureOfProceedings",
   "result",
+  "resultAtEachCourt",
   "headnote",
   "synopsis",
   "importantObservations",
@@ -223,6 +229,7 @@ function demoDigest(identity: JudgmentIdentity, fallbackRatio: string): CaseDige
     dateOfJudgment: "Not available in demo mode.",
     natureOfProceedings: "Not available in demo mode.",
     result: "Not available in demo mode.",
+    resultAtEachCourt: "Not available in demo mode.",
     citations: empty,
     headnote: note,
     synopsis: note,
