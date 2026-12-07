@@ -8,9 +8,11 @@ import { useSpeechToText } from "@/components/draft/useSpeechToText";
 import { cn } from "@/lib/cn";
 import {
   ACCEPTED_MIME_TYPES,
+  DEFAULT_PREFERENCES,
   MAX_FILE_BYTES,
   type AssistantResponse,
   type ChatMessage,
+  type DraftPreferences,
 } from "@/lib/assistant";
 import type { AssistantEntitlement } from "@/lib/assistantEntitlements";
 import type { DocType } from "@/lib/draft";
@@ -106,6 +108,7 @@ export function DraftingAgent({
   const [locked, setLocked] = useState(!entitlement.allowed);
   const [remaining, setRemaining] = useState(entitlement.remaining);
   const [mode, setMode] = useState<AssistantResponse["mode"] | null>(null);
+  const [prefs, setPrefs] = useState<DraftPreferences>(DEFAULT_PREFERENCES);
   const speech = useSpeechToText();
 
   /** Each FINAL chunk (not the live interim preview — see
@@ -121,7 +124,7 @@ export function DraftingAgent({
       const trimmed = finalText.trim();
       if (!trimmed) return;
       setInput((prev) => (prev ? `${prev} ${trimmed}` : trimmed));
-    });
+    }, prefs.language === "telugu" ? "te-IN" : "en-IN");
   }
 
   function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -238,14 +241,15 @@ export function DraftingAgent({
     try {
       const body: {
         messages: ChatMessage[];
-        context?: { docType?: DocType; isDefaultTemplate?: boolean };
+        context: { docType?: DocType; isDefaultTemplate?: boolean; preferences: DraftPreferences };
         file?: { filename: string; mimeType: string; dataBase64: string };
       } = {
         messages: nextMessages.map(({ role, content }) => ({ role, content })),
+        context: { preferences: prefs },
       };
 
       if (contextDocType) {
-        body.context = { docType: contextDocType };
+        body.context.docType = contextDocType;
       }
 
       if (attachment?.kind === "upload") {
@@ -264,7 +268,7 @@ export function DraftingAgent({
         // attachment happened silently (no chat message says "this is my
         // template"), so app/api/assistant/route.ts needs this to know for
         // certain it's style to mirror, not facts to draw from.
-        body.context = { ...body.context, isDefaultTemplate: true };
+        body.context.isDefaultTemplate = true;
       }
 
       const res = await fetch("/api/assistant", {
@@ -468,6 +472,51 @@ export function DraftingAgent({
             </div>
           </div>
 
+          {/* The three settings from the "Speak. Research. Draft." spec.
+              Sent with every turn; the model applies them when it drafts. */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Setting
+              label="Paragraphs"
+              value={prefs.paragraphs}
+              onChange={(paragraphs) => setPrefs((p) => ({ ...p, paragraphs }))}
+              options={[
+                { value: "auto", label: "By document" },
+                { value: "9", label: "9" },
+                { value: "18", label: "18" },
+                { value: "27", label: "27" },
+              ]}
+            />
+            <Setting
+              label="Language"
+              value={prefs.language}
+              onChange={(language) => setPrefs((p) => ({ ...p, language }))}
+              options={[
+                { value: "english", label: "English" },
+                { value: "telugu", label: "తెలుగు" },
+                { value: "both", label: "Both" },
+              ]}
+            />
+            <Setting
+              label="Judgments"
+              value={prefs.judgments}
+              onChange={(judgments) => setPrefs((p) => ({ ...p, judgments }))}
+              options={[
+                { value: "separate", label: "Separate list" },
+                { value: "within", label: "Within the draft" },
+                { value: "none", label: "None" },
+              ]}
+            />
+          </div>
+
+          {messages.length === 0 ? (
+            <p className="mt-2.5 text-[13px] text-ink-soft">
+              Describe your case and tell Shisho what you need
+              {speech.supported
+                ? " — type it, or press the mic and speak. Set Language to తెలుగు to dictate in Telugu."
+                : "."}
+            </p>
+          ) : null}
+
           {speech.listening ? (
             <p aria-live="polite" className="mt-2.5 text-[13px] text-ink-soft">
               Listening…{speech.interimTranscript ? ` "${speech.interimTranscript}"` : ""}
@@ -523,6 +572,40 @@ const STARTER_CLASS = cn(
 
 const ARROW_CLASS =
   "size-4 shrink-0 text-ink-faint transition-[color,transform] duration-[var(--duration-nudge)] ease-[var(--ease-precise)] group-hover:translate-x-1 group-hover:text-seal";
+
+/** One labelled native select — native so keyboard, screen readers and
+ *  phones all get their own picker for free. */
+function Setting<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: Array<{ value: T; label: string }>;
+}) {
+  return (
+    <label className="inline-flex items-center gap-2 text-[13px] text-ink-soft">
+      <span className="label-mono text-ink-faint">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className={cn(
+          "h-8 rounded-seal border border-ink/15 bg-paper-raised px-2 text-[13px] text-ink",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-seal",
+        )}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 /* Same line-art family as the mic and clock icons: 1.5 stroke, square caps,
  * no rounding (radius is 0 everywhere on the site). */

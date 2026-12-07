@@ -41,7 +41,67 @@ export type AssistantContext = {
    *  file's style" instruction unconditional instead of guessed from
    *  wording. See app/api/assistant/route.ts's system prompt. */
   isDefaultTemplate?: boolean;
+  /** The composer's three drafting settings (paragraphs, language, where
+   *  authorities go). Optional: a client that doesn't send them (the mobile
+   *  app today) gets the model's own defaults, as before. */
+  preferences?: DraftPreferences;
 };
+
+/* ---- Drafting settings ----------------------------------------------------
+   From the "Speak. Research. Draft." spec: the user describes the case, then
+   adjusts three settings. "auto" lets the model pick by document type. */
+
+export const PARAGRAPH_OPTIONS = ["auto", "9", "18", "27"] as const;
+export const LANGUAGE_OPTIONS = ["english", "telugu", "both"] as const;
+export const JUDGMENT_OPTIONS = ["separate", "within", "none"] as const;
+
+export type DraftPreferences = {
+  paragraphs: (typeof PARAGRAPH_OPTIONS)[number];
+  language: (typeof LANGUAGE_OPTIONS)[number];
+  judgments: (typeof JUDGMENT_OPTIONS)[number];
+};
+
+export const DEFAULT_PREFERENCES: DraftPreferences = {
+  paragraphs: "auto",
+  language: "english",
+  judgments: "separate",
+};
+
+function pick<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
+  return typeof value === "string" && (options as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
+
+/** Server-side: keeps only known values, falling back to the defaults. */
+export function cleanPreferences(raw: unknown): DraftPreferences | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const r = raw as Record<string, unknown>;
+  return {
+    paragraphs: pick(PARAGRAPH_OPTIONS, r.paragraphs, DEFAULT_PREFERENCES.paragraphs),
+    language: pick(LANGUAGE_OPTIONS, r.language, DEFAULT_PREFERENCES.language),
+    judgments: pick(JUDGMENT_OPTIONS, r.judgments, DEFAULT_PREFERENCES.judgments),
+  };
+}
+
+/** The settings as one line of instruction for the model. */
+export function describePreferences(p: DraftPreferences): string {
+  const paragraphs =
+    p.paragraphs === "auto"
+      ? "use 18 numbered substantive paragraphs for a main pleading and 9 for a short application, affidavit or notice"
+      : `use exactly ${p.paragraphs} numbered substantive paragraphs`;
+  const language = {
+    english: "write the draft in English",
+    telugu: "write the draft in Telugu, keeping case names, citations and section numbers in English",
+    both: "write the draft in English, then give a Telugu version of the same draft after it under the heading \"తెలుగు అనువాదం\"",
+  }[p.language];
+  const judgments = {
+    separate: "put the authorities relied on in a separate list after the prayer, not inside the paragraphs",
+    within: "cite authorities inside the relevant paragraphs",
+    none: "cite no case law in the draft",
+  }[p.judgments];
+  return `[Drafting settings chosen by the user: ${paragraphs} (cause title, prayer, verification and schedules are not counted); ${language}; ${judgments}. Apply these only when drafting.]`;
+}
 
 /**
  * What the model returns each turn. `draft` is populated only once there is

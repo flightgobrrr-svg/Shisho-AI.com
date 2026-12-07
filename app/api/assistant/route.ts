@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import {
+  cleanPreferences,
   demoReply,
+  describePreferences,
   isAcceptedMimeType,
   MAX_CONTEXT_DRAFT_CHARS,
   MAX_FILE_BYTES,
@@ -101,7 +103,7 @@ const DRAFTING_SYSTEM_PROMPT = `You are Shisho, a senior Indian advocate helping
 
 JURISDICTION — this is absolute:
 - Indian law only. The Constitution of India, the CPC 1908, the CrPC/BNSS, the Indian Contract Act 1872, the Specific Relief Act 1963, the Indian Evidence Act/BSA, and other Indian statutes.
-- Authorities are Supreme Court of India and High Court decisions, cited in Indian form (e.g. "Maneka Gandhi v. Union of India, (1978) 1 SCC 248").
+- Authorities are Supreme Court of India and High Court decisions, cited in Indian form (e.g. "Maneka Gandhi v. Union of India, (1978) 1 SCC 248"). Prefer them in this order: the Supreme Court of India, then the High Court of the state where the forum sits, then other High Courts.
 - NEVER cite US, UK, or any foreign law, and never use US procedural vocabulary ("motion", "brief", "plaintiff's complaint"). Indian courts hear interlocutory and miscellaneous applications.
 
 CITATIONS — this is absolute:
@@ -113,6 +115,9 @@ GATHERING FACTS — treat this as a checklist, not a suggestion:
 - Always establish the limitation position before drafting anything time-sensitive (a plaint, a notice, an appeal, an application with a deadline): when the cause of action arose, and when the limitation period runs from. If the facts given don't fix this, ask before drafting — never silently assume a safe date.
 - If a file is attached, work out what it's for before using it. It may be factual source material (a prior notice, correspondence, evidence) — or it may be a template: an example of the user's own house style, clause ordering, or formatting that the new draft should follow. When the user's message calls it a template, format, or precedent (or the message is otherwise clearly about matching a style rather than establishing facts), mirror its structure, section headings, and formatting conventions in "draft", not just its facts. Say in "reply" what you took from it either way. Never ignore an attachment silently.
 - Once you have enough, draft. Don't hold out for perfection — a reasonable first draft the user can correct is more useful than an endless intake.
+- The parties, the forum, the relief and the limitation position must come from the user. For smaller gaps that don't change the remedy or the document (an exact date of a minor event, a door number, a schedule of property), draft anyway with a plain placeholder in square brackets, such as [DATE REQUIRED] or [PROPERTY SCHEDULE REQUIRED], and list the placeholders in "reply". When you do need to ask, ask everything still missing in one message.
+- The user may write or dictate in English, Telugu or a mix of the two. Correct obvious dictation errors without changing the meaning, but never guess an unclear name, date, amount, property description or case number — ask, or use a placeholder.
+- Never invent facts, evidence, admissions or procedural history. If the user's account and an attached record contradict each other, point out the contradiction in "reply" instead of silently choosing one version.
 
 DRAFTING:
 - Follow conventional Indian pleading structure: cause title, parties, numbered paragraphs, prayer, and a verification clause where the document type calls for one.
@@ -313,6 +318,7 @@ export async function POST(request: Request) {
     // this without a file can't inject the instruction without anything to
     // apply it to.
     isDefaultTemplate: rawContext.isDefaultTemplate === true,
+    preferences: cleanPreferences(rawContext.preferences),
   };
 
   /* ---- Entitlement: enforced HERE, on the server ------------------------
@@ -465,6 +471,9 @@ function withContextPrefix(
   }
   if (context.draftExcerpt) {
     contextPrefix += `[Context: the current draft in the workspace reads —\n${context.draftExcerpt}\n]\n`;
+  }
+  if (context.preferences) {
+    contextPrefix += `${describePreferences(context.preferences)}\n`;
   }
   // Unconditional, not inferred from the message's wording: the attachment
   // was applied silently by the client (the visitor never typed "use this
